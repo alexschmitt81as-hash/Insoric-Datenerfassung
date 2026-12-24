@@ -1,0 +1,106 @@
+# Insoric-Datenerfassung
+
+Handy-App für mobile Leistungsmessungen an Fahrzeugen mit einem Insoric-Messgerät.
+
+## Wozu die App da ist
+
+Vor einer Messung braucht die Insoric-Software Werte, die man sonst einzeln zusammensuchen muss. Die App stellt sie bereit:
+
+| Wert | Woher er kommt |
+|---|---|
+| Lufttemperatur | automatisch für den aktuellen Standort |
+| Luftdruck | automatisch für den aktuellen Standort, auf die Höhe des Messorts umgerechnet |
+| Raddurchmesser | automatisch aus der Reifengröße berechnet |
+
+Diese Werte liest man in der App ab und trägt sie von Hand in die Insoric-Software ein. Nach der Messung trägt man die Ergebnisse in die App ein und hat damit ein Protokoll je Fahrzeug.
+
+Die App ist **nicht mit dem Messgerät verbunden**. Sie überträgt nichts dorthin und liest nichts von dort aus.
+
+## Ablauf einer Messung
+
+1. App öffnen. Temperatur und Luftdruck erscheinen oben.
+2. „Neues Fahrzeug“ antippen, Fahrzeugdaten und Reifengröße eintragen.
+3. Temperatur, Luftdruck und Raddurchmesser in die Insoric-Software übertragen.
+4. Eingangsmessung fahren, PS und Drehmoment eintragen.
+5. Nach der Optimierung die Ausgangsmessung fahren und ebenso eintragen. Die App zeigt den Zuwachs.
+
+## Alle Funktionen
+
+### Wetter am Messort
+
+- Beim Öffnen fragt die App den Standort des Handys ab. Dafür muss die Standortfreigabe erlaubt sein.
+- Temperatur und Luftdruck stammen von Wetterstationen des Deutschen Wetterdienstes in der Umgebung. Stationsname und Uhrzeit werden angezeigt.
+- Der Wetterdienst meldet den Luftdruck auf Meereshöhe bezogen. Die App ermittelt die Geländehöhe des Standorts und rechnet den Druck auf den Messort um. Beide Werte sind sichtbar.
+- Bei geöffneter App werden die Werte alle 10 Minuten neu geladen. „Wetter laden“ bestimmt Standort und Wetter sofort neu.
+- Unter „Messort und Höhe ändern“ lässt sich die Höhe von Hand anpassen.
+- Temperatur und Luftdruck können jederzeit überschrieben werden, z. B. mit den Werten eines eigenen Barometers.
+- Ohne Standortfreigabe gilt der zuletzt bestimmte Messort, beim ersten Start Aschaffenburg mit 138 m Höhe.
+
+### Fahrzeugdaten
+
+- Kennzeichen
+- Fahrzeugbezeichnung
+- Gesamtgewicht in kg
+- Getriebe: Schalter oder Automatik
+- Kraftstoff: Diesel oder Benziner
+- Haldex: ja oder nein
+
+### Raddurchmesser
+
+- Eingabe der Reifengröße, z. B. `225/45 R17`, `225 45 17` oder `2254517`.
+- Ausgabe des Durchmessers in mm und cm sowie des Umfangs.
+- Rechenweg: Felge in Zoll × 25,4 + 2 × Reifenbreite × Querschnitt ÷ 100. Beispiel 235/35 R19: 647 mm.
+- Zusätzliches Feld für einen nachgemessenen Durchmesser. Die App zeigt die Abweichung zum Rechenwert.
+
+### Messergebnisse
+
+- PS und Drehmoment für Eingangs- und Ausgangsmessung, Leistung zusätzlich in kW.
+- Zu jeder Messung werden Temperatur, Luftdruck und Uhrzeit übernommen, sobald das erste Ergebnis eingetragen wird. Temperatur und Luftdruck bleiben änderbar.
+- Zuwachs bei PS und Drehmoment, absolut und in Prozent.
+
+### Fahrzeugliste
+
+- Jedes Fahrzeug wird schon beim Eintragen automatisch gespeichert.
+- Suche nach Kennzeichen oder Fahrzeug.
+- Löschen mit Rückfrage.
+- „Protokoll kopieren“ legt alle Daten eines Fahrzeugs als Text in die Zwischenablage, z. B. für eine Nachricht.
+
+### Sicherung
+
+- „Sicherung speichern“ schreibt alle Fahrzeuge in eine Datei mit Datum im Namen.
+- „Sicherung einlesen“ holt sie zurück, auch auf ein anderes Handy.
+- Chrome auf Android (ab Version 132) sowie Chrome und Edge am PC: Ein fester Sicherungsordner ist wählbar.
+- iPhone: Der Ort wird bei jeder Sicherung über das Teilen-Menü gewählt.
+- Die Sicherung läuft nicht automatisch.
+
+## Auf dem Handy installieren
+
+Die App besteht aus einer einzigen Datei (`index.html`) und braucht eine Adresse mit `https://`, z. B. über GitHub Pages.
+
+1. Adresse am Handy öffnen.
+2. Im Browsermenü „Zum Startbildschirm“ wählen.
+3. GPS am Handy einschalten, App über das Symbol starten und die Frage nach dem Standort mit „Erlauben“ bestätigen. Ohne diese Freigabe kann die App Temperatur und Luftdruck nicht für den aktuellen Standort ermitteln.
+
+Für das Wetter ist eine Internetverbindung nötig.
+
+## Datenschutz
+
+Fahrzeuge und Messwerte werden nur im Browser des eigenen Handys gespeichert und nicht an GitHub oder andere Server übertragen. Für Wetter und Geländehöhe wird der ungefähre Standort an die unten genannten Dienste gesendet.
+
+Werden die Browserdaten gelöscht, sind auch die Fahrzeuge weg. Deshalb regelmäßig sichern.
+
+**Sicherungsdateien gehören nicht in dieses Repository.** Sie enthalten Kennzeichen und Messwerte.
+
+## Grenzen
+
+- Der berechnete Raddurchmesser gilt für einen neuen Reifen. Abnutzung und Reifendruck verändern ihn. Insoric sieht vor, das Rad mit der mitgelieferten Messlehre zu messen.
+- Die Wetterwerte stammen von einer Station in der Umgebung, nicht vom Messort selbst.
+
+## Datenquellen
+
+- Wetter: Deutscher Wetterdienst, abgerufen über [Bright Sky](https://brightsky.dev/)
+- Geländehöhe: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen, [Quellenangaben](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); produced using Copernicus data and information funded by the European Union – EU-DEM layers
+
+---
+
+Eigenständiges Projekt, kein Produkt der Insoric AG.

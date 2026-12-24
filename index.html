@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Insoric Messprotokoll</title>
+<meta name="claude:search" content="Handy-App als Messprotokoll für mobile Leistungsmessungen an Fahrzeugen. Man trägt Kennzeichen, Fahrzeug, Gewicht, Getriebe, Kraftstoff, Haldex und Reifengröße ein, der Raddurchmesser wird berechnet, dazu PS und Drehmoment vor und nach der Optimierung. Blaue Kopfzeile mit Lufttemperatur und Luftdruck, Fahrzeugliste mit Kennzeichenschildern.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Messprotokoll"><meta name="theme-color" content="#0b3a9e">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0f14);--ink:light-dark(#13151a,#f1f2f5);--mut:light-dark(#555b66,#a9afbb);--line:light-dark(#c9cdd5,#3a404c);--field:light-dark(#f2f3f5,#1b1f28);--blue:#0b3a9e;--link:light-dark(#0b3a9e,#9dbcff);--red:light-dark(#d02a12,#ff6a50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,.num,.plate{font-family:"DIN Alternate",Bahnschrift,"Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;font-weight:700}
+.wrap{max-width:720px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+h2{font-size:24px;line-height:1.1;margin:32px 0 12px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:6px;padding:8px 16px;background:var(--field);font-weight:600;cursor:pointer}
+button.main{background:var(--blue);color:#fff}button.plain{background:none;color:var(--link);padding-inline:0}
+input{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label,.lab{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+small{font-size:13px;color:var(--mut);display:block}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--blue);color:#fff;padding:max(16px,env(safe-area-inset-top,0px)) 0 14px}
+header h1{font-size:20px;margin:0;line-height:1.1}
+header button{background:#ffffff26;color:#fff;padding-inline:11px;font-size:15px}
+.air{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;margin-top:8px}
+.air label{color:#dbe5ff}
+.air div>span{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid #ffffff80}
+.air input{background:none;border:0;border-radius:0;padding:0;font-size:46px;line-height:1.1;min-height:56px;flex:1;color:#fff;width:0}
+.air input::placeholder{color:#ffffff80}
+.air b{font-size:18px}
+header small{color:#dbe5ff;margin-top:8px}
+details{margin-top:4px}summary{min-height:44px;display:flex;align-items:center;color:#fff;text-decoration:underline;cursor:pointer;font-size:14px}
+details .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;padding-bottom:8px}
+details label{color:#dbe5ff}details input{background:#fff;color:#13151a}
+</style>
+<header><div class="wrap">
+<div class="row"><h1>Insoric Messprotokoll</h1><button id="wload">Wetter laden</button></div>
+<div class="air">
+<div><label for="wt">Lufttemperatur</label><span><input id="wt" class="num" inputmode="text" placeholder="–" autocomplete="off"><b>°C</b></span></div>
+<div><label for="wp">Luftdruck am Ort</label><span><input id="wp" class="num" inputmode="decimal" placeholder="–" autocomplete="off"><b>hPa</b></span></div>
+</div>
+<small id="winfo" role="status">Wetter wird geladen …</small>
+<details id="wset"><summary>Messort und Höhe ändern</summary>
+<div class="g"><div><label for="alt">Höhe über NN (m)</label><input id="alt" inputmode="numeric"></div><button id="gps">Standort neu bestimmen</button></div>
+<small id="ginfo"></small></details>
+</div></header>
+
+<style>
+#list button.main{width:100%;margin-top:20px;min-height:54px;font-size:18px}
+#cars{list-style:none;padding:0;margin:12px 0}
+#cars button{width:100%;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;text-align:left;background:none;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0;font-weight:400}
+.plate{display:inline-flex;align-items:stretch;border:2px solid #13151a;border-radius:6px;background:#fff;color:#13151a;overflow:hidden;font-size:20px;line-height:1;box-shadow:0 0 0 1px #fff}
+.plate::before{content:"D";background:#0b3a9e;color:#fff;font-size:11px;padding:0 4px 3px;display:flex;align-items:flex-end}
+.plate span{padding:7px 9px;white-space:nowrap}
+#cars strong{display:block;overflow-wrap:anywhere}#cars .res{grid-column:1/-1;font-size:15px}
+#cars .res b{color:var(--red)}
+.empty{padding:28px 0;color:var(--mut)}
+footer{border-top:1px solid var(--line);margin-top:28px;padding:12px 0 40px}
+</style>
+<main class="wrap" id="list">
+<button class="main" id="new">Neues Fahrzeug</button>
+<h2>Gespeicherte Fahrzeuge</h2>
+<div id="sbox"><label for="q">Suchen</label><input id="q" type="search" placeholder="Kennzeichen oder Fahrzeug" autocomplete="off"></div>
+<ul id="cars"></ul>
+<p class="empty" id="empty"></p>
+<footer><div class="row" style="justify-content:flex-start"><button id="exp">Sicherung speichern</button><button id="impb">Sicherung einlesen</button><button id="dir" hidden>Sicherungsort wählen</button></div>
+<small id="dirinfo" role="status" style="margin-top:10px"></small>
+<input type="file" id="imp" accept=".json,.txt,application/json,text/plain" hidden>
+<small id="store" style="margin-top:10px"></small></footer>
+</main>
+
+<style>
+#car{padding-bottom:48px}
+#car .top{margin-top:8px}
+.big{display:flex;border:3px solid #13151a;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.big::before{content:"D";background:#0b3a9e;color:#fff;font-weight:700;font-size:20px;padding:0 10px 8px;display:flex;align-items:flex-end}
+.big input{border:0;background:#fff;color:#13151a;font-size:38px;min-height:72px;text-align:center;text-transform:uppercase;letter-spacing:.03em;border-radius:0;padding:4px 8px}
+.big input::placeholder{color:#8a8f99}
+.form{display:grid;gap:18px;margin-top:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border-radius:0;min-height:48px;background:var(--field)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg button:focus-visible{outline-offset:-4px}
+fieldset{border:0;margin:0;padding:0}
+.wheel{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.dia{font-size:36px;line-height:1.1}
+.m{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.m h3{margin:0;font-size:17px}
+.m input{font-size:26px;min-height:56px}
+.m .w input{font-size:17px;min-height:48px}
+.gain{background:var(--blue);color:#fff;margin:22px 0 14px;padding:16px;border-radius:6px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gain b{display:block;font-size:34px;line-height:1.1}
+@media(min-width:600px){.form{grid-template-columns:1fr 1fr}.form .full{grid-column:1/-1}}
+</style>
+<main class="wrap" id="car" hidden>
+<div class="row top"><button class="plain" id="back">‹ Alle Fahrzeuge</button><small id="saved" role="status"></small></div>
+<label for="kz">Kennzeichen</label>
+<div class="big"><input id="kz" class="num" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="AB-CD 123"></div>
+<div class="form">
+<div><label for="name">Fahrzeug</label><input id="name" autocomplete="off" placeholder="z. B. Golf 7 R 2.0 TSI"></div>
+<div><label for="kg">Gesamtgewicht (kg)</label><input id="kg" inputmode="numeric" autocomplete="off" placeholder="mit Fahrer und Tankinhalt"></div>
+<fieldset><legend class="lab">Getriebe</legend><div class="seg" data-k="gear"><button data-v="Schalter">Schalter</button><button data-v="Automatik">Automatik</button></div></fieldset>
+<fieldset><legend class="lab">Kraftstoff</legend><div class="seg" data-k="fuel"><button data-v="Diesel">Diesel</button><button data-v="Benziner">Benziner</button></div></fieldset>
+<fieldset class="full"><legend class="lab">Haldex</legend><div class="seg" data-k="haldex"><button data-v="Ja">Ja</button><button data-v="Nein">Nein</button></div></fieldset>
+<div class="full"><div class="wheel">
+<div><label for="tyre">Reifengröße</label><input id="tyre" autocomplete="off" autocapitalize="characters" placeholder="225/45 R17"></div>
+<div><span class="lab">Raddurchmesser</span><output id="dia" class="num dia" for="tyre">–</output></div>
+</div><small id="dinfo" style="margin-top:6px"></small></div>
+<div class="full"><label for="dm">Raddurchmesser nachgemessen (mm, freiwillig)</label><input id="dm" inputmode="decimal" autocomplete="off"></div>
+</div>
+<h2>Messergebnisse</h2>
+<div class="m">
+<h3>Eingangsmessung</h3><h3>Ausgangsmessung</h3>
+<div><label for="e_ps">Leistung (PS)</label><input id="e_ps" class="num" inputmode="decimal" autocomplete="off"><small id="e_kw"></small></div>
+<div><label for="a_ps">Leistung (PS)</label><input id="a_ps" class="num" inputmode="decimal" autocomplete="off"><small id="a_kw"></small></div>
+<div><label for="e_nm">Drehmoment (Nm)</label><input id="e_nm" class="num" inputmode="decimal" autocomplete="off"></div>
+<div><label for="a_nm">Drehmoment (Nm)</label><input id="a_nm" class="num" inputmode="decimal" autocomplete="off"></div>
+<div class="w"><label for="e_t">Temperatur (°C)</label><input id="e_t" autocomplete="off"></div>
+<div class="w"><label for="a_t">Temperatur (°C)</label><input id="a_t" autocomplete="off"></div>
+<div class="w"><label for="e_p">Luftdruck (hPa)</label><input id="e_p" inputmode="decimal" autocomplete="off"></div>
+<div class="w"><label for="a_p">Luftdruck (hPa)</label><input id="a_p" inputmode="decimal" autocomplete="off"></div>
+<small id="e_at"></small><small id="a_at"></small>
+</div>
+<div class="gain" id="gain" hidden><div>Leistung<b class="num" id="gps_"></b><span id="gpsp"></span></div><div>Drehmoment<b class="num" id="gnm"></b><span id="gnmp"></span></div></div>
+<div class="row" style="margin-top:20px"><button class="main" id="copy">Protokoll kopieren</button><button id="del">Fahrzeug löschen</button></div>
+<div id="ask" hidden style="margin-top:14px"><p>Dieses Fahrzeug mit allen Messwerten endgültig löschen?</p><button id="yes" class="main">Ja, löschen</button> <button id="no">Abbrechen</button></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{const v=parseFloat(String(s??'').trim().replace(/[−–]/,'-').replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:null};
+const de=(v,d=0)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const when=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const F=['kz','name','kg','tyre','dm','e_ps','e_nm','e_t','e_p','a_ps','a_nm','a_t','a_p'], KEYS=[...F,'gear','fuel','haldex','e_at','a_at'];
+
+/* ---------- Speicher ---------- */
+let cars=ls.get('imp_cars',{}), synced=new Set(ls.get('imp_synced',[])), gone=new Set(ls.get('imp_gone',[])), col=null, cur=null;
+const dirty=new Set(); let busy=false, timer, localOK=true;
+const keep=()=>{localOK=ls.set('imp_cars',cars);ls.set('imp_synced',[...synced]);ls.set('imp_gone',[...gone])};
+const say=t=>{$('saved').textContent=t};
+async function push(){
+  clearTimeout(timer); if(!col||busy)return; busy=true; let bad=false;
+  for(const id of [...gone]){try{await col.doc(id).delete();gone.delete(id);synced.delete(id)}catch{bad=true}}
+  for(const id of [...dirty]){dirty.delete(id);if(!cars[id])continue;try{await col.doc(id).set({...cars[id]});synced.add(id)}catch{dirty.add(id);bad=true}}
+  busy=false; keep();
+  if(bad){say('Noch nicht gesichert, neuer Versuch …');timer=setTimeout(push,8000)}
+  else if(dirty.size||gone.size)timer=setTimeout(push,300); else if(cur)say('Gespeichert');
+}
+function save(c){
+  c.upd=Date.now(); cars[c.id]=c; dirty.add(c.id); keep();
+  say(col?'Speichert …':localOK?'Gespeichert':'Speichern nicht möglich');
+  clearTimeout(timer); timer=setTimeout(push,700);
+}
+const clean=(id,d)=>{const c={id,made:+d.made||Date.now(),upd:+d.upd||0};for(const k of KEYS)if(d[k]!=null)c[k]=k.endsWith('_at')?+d[k]:String(d[k]).slice(0,200);return c};
+
+/* ---------- Reifen ---------- */
+function tyre(s){
+  s=String(s||'').toUpperCase();
+  const m=s.match(/(\d{3})\s*[\/\s-]?\s*(\d{2})\s*[\/\s-]?\s*(?:Z?R|-)?\s*F?\s*(\d{2}(?:[.,]5)?)(?!\d)/);
+  if(!m)return null; const w=+m[1],h=+m[2],z=num(m[3]);
+  if(w<115||w>405||h<20||h>90||z<10||z>26)return null;
+  return {w,h,z,d:z*25.4+2*w*h/100};
+}
+function wheel(){
+  const t=tyre($('tyre').value), g=num($('dm').value);
+  $('dia').textContent=t?de(t.d)+' mm':'–';
+  $('dinfo').textContent=t?`Gelesen als ${t.w}/${t.h} R${de(t.z,t.z%1?1:0)} · ${de(t.d/10,1)} cm · Umfang ${de(t.d*Math.PI)} mm`+(g?` · nachgemessen ${de(g-t.d)>0?'+':''}${de(g-t.d)} mm Abweichung`:'')
+    :$('tyre').value.trim()?'Bitte so eingeben: 225/45 R17':'Rechenwert für einen neuen Reifen, wird aus der Größe ermittelt.';
+}
+
+/* ---------- Wetter ---------- */
+const place=ls.get('imp_place',{lat:49.98,lon:9.14,alt:138,gps:false});
+let W=ls.get('imp_w',null), blocked=false;
+const fresh=()=>W&&Date.now()-W.at<3*36e5;
+const local=(msl,t,h)=>msl*Math.pow(1-0.0065*h/(t+0.0065*h+273.15),5.257);
+function showW(msg){
+  if(!fresh())W=null;
+  if(document.activeElement!==$('wt'))$('wt').value=W?.t!=null?de(W.t,1):'';
+  if(document.activeElement!==$('wp'))$('wp').value=W?.p!=null?de(W.p,W.src==='dwd'?0:W.p%1?1:0):'';
+  $('winfo').textContent=msg||(!W?'':W.src==='dwd'?`${gpsNote}Deutscher Wetterdienst, Station ${W.st}, ${when(W.at)} · auf Meereshöhe ${de(W.msl)} hPa`:`Von Hand eingetragen, ${when(W.at)}`);
+}
+async function loadW(click){
+  if(blocked&&!click)return;
+  $('winfo').textContent='Wetter wird geladen …';
+  try{
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+    const r=await fetch(`https://api.brightsky.dev/current_weather?lat=${place.lat}&lon=${place.lon}`,{signal:ac.signal}); clearTimeout(to);
+    if(!r.ok)throw 0; const j=await r.json(), w=j.weather, at=Date.parse(w.timestamp);
+    if(typeof w.temperature!=='number'||typeof w.pressure_msl!=='number')throw 0;
+    if(Date.now()-at>3*36e5)throw 0;
+    W={t:w.temperature,msl:w.pressure_msl,p:Math.round(local(w.pressure_msl,w.temperature,place.alt)),at,src:'dwd',st:String(j.sources?.[0]?.station_name||'unbekannt')};
+    ls.set('imp_w',W); showW();
+  }catch{
+    showW((claudeHost?'In Claude kann die App kein Wetter abrufen.':'Wetter gerade nicht abrufbar.')+' Bitte Temperatur und Luftdruck vom Messgerät eintragen.');
+  }
+}
+let claudeHost=!!window.claude?.use; blocked=claudeHost;
+const manual=()=>{const t=num($('wt').value),p=num($('wp').value);W=t==null&&p==null?null:{t,p,at:Date.now(),src:'hand'};ls.set('imp_w',W);if(W)$('winfo').textContent='Von Hand eingetragen, '+when(W.at)};
+$('wt').oninput=$('wp').oninput=manual;
+$('wload').onclick=()=>auto(true);
+$('alt').value=place.alt;
+const ginfo=(x='')=>{$('alt').value=place.alt;$('ginfo').textContent=x+(place.gps?`Messort: GPS ${de(place.lat,2)} / ${de(place.lon,2)}, `:'Messort: Aschaffenburg (voreingestellt), ')+(place.hand?'Höhe von Hand eingetragen.':`Höhe ${de(place.alt)} m.`)+' Mit der Höhe wird der Druck von Meereshöhe auf den Messort umgerechnet.'};ginfo();
+$('alt').onchange=()=>{const h=num($('alt').value);if(h==null||h<-10||h>3000){$('alt').value=place.alt;return}place.alt=h;place.hand=true;place.unsure=false;ls.set('imp_place',place);ginfo();if(W?.src==='dwd'){W.p=Math.round(local(W.msl,W.t,h));ls.set('imp_w',W);showW()}};
+/* Geländehöhe aus freien Höhenkacheln (Terrain Tiles auf AWS) */
+async function ground(lat,lon){
+  const z=12,n=2**z,x=(lon+180)/360*n,f=lat*Math.PI/180,y=(1-Math.asinh(Math.tan(f))/Math.PI)/2*n;
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
+  try{
+    const q=await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${Math.floor(x)}/${Math.floor(y)}.png`,{signal:ac.signal});if(!q.ok)throw 0;
+    const im=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=c.height=1;
+    const g=c.getContext('2d');g.drawImage(im,-Math.floor(x%1*im.width),-Math.floor(y%1*im.height));
+    const d=g.getImageData(0,0,1,1).data,h=Math.round(d[0]*256+d[1]+d[2]/256-32768);
+    if(d[3]!==255||h<-50||h>3000)throw 0;return h;
+  }finally{clearTimeout(to)}
+}
+const km=(a,b,c,d)=>Math.hypot((a-c)*111,(b-d)*111*Math.cos(a*Math.PI/180));
+let locating=false, gpsNote='';
+async function locate(){
+  if(claudeHost||locating)return; locating=true; $('winfo').textContent=$('ginfo').textContent='Standort wird bestimmt …'; gpsNote='';
+  try{
+    if(!navigator.geolocation)throw 0;
+    const {latitude:la,longitude:lo}=(await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:12000,maximumAge:3e5}))).coords;
+    const moved=km(la,lo,place.lat,place.lon)>2;
+    place.lat=+la.toFixed(2);place.lon=+lo.toFixed(2);place.gps=true;
+    if(moved||!place.hand){
+      try{place.alt=await ground(la,lo);place.hand=place.unsure=false}
+      catch{if(moved){place.hand=false;place.unsure=true}}
+    }
+  }catch{gpsNote=place.gps?'Standort nicht verfügbar, es gilt der letzte Messort. ':'Standort nicht freigegeben, es gilt Aschaffenburg. '}
+  if(place.unsure)gpsNote+='Die Höhe des Messorts konnte nicht ermittelt werden, bitte unten eintragen. ';
+  ls.set('imp_place',place); ginfo(gpsNote); locating=false;
+}
+let seen=0; const auto=async click=>{seen=Date.now();await locate();await loadW(click)};
+$('gps').onclick=()=>auto(true);
+
+/* ---------- Liste ---------- */
+const title=c=>(c.kz||'').trim().toUpperCase()||'Ohne Kennzeichen';
+function list(){
+  const all=Object.values(cars).sort((a,b)=>b.made-a.made), q=$('q').value.toLowerCase().replace(/[\s-]/g,'');
+  const hit=all.filter(c=>((c.kz||'')+(c.name||'')).toLowerCase().replace(/[\s-]/g,'').includes(q));
+  $('sbox').hidden=all.length<2;
+  $('cars').innerHTML=hit.slice(0,300).map(c=>{
+    const e=num(c.e_ps),a=num(c.a_ps),en=num(c.e_nm),an=num(c.a_nm), pr=(x,y,u)=>x!=null&&y!=null?`${de(x)} → <b>${de(y)} ${u}</b>`:x!=null?`Eingang ${de(x)} ${u}`:y!=null?`Ausgang ${de(y)} ${u}`:'';
+    return `<li><button data-id="${esc(c.id)}"><span class="plate"><span>${esc(title(c))}</span></span><span><strong>${esc(c.name||'Fahrzeug ohne Namen')}</strong><small>${when(c.made)}</small></span><span class="res">${[pr(e,a,'PS'),pr(en,an,'Nm')].filter(Boolean).join(' · ')||'Noch keine Messwerte'}</span></button></li>`}).join('');
+  $('empty').hidden=!!hit.length;
+  $('empty').textContent=all.length?'Kein Fahrzeug gefunden.':'Noch kein Fahrzeug angelegt. Sobald du ein Kennzeichen oder etwas anderes einträgst, wird das Fahrzeug von selbst gespeichert.';
+  $('store').textContent=col?'Die Fahrzeuge liegen in deinem Claude-Konto und auf diesem Gerät.':localOK?'Die Fahrzeuge liegen nur auf diesem Gerät in diesem Browser. Bitte ab und zu eine Sicherung speichern.':'Dieser Browser erlaubt kein Speichern.';
+}
+$('q').oninput=list;
+$('cars').onclick=e=>{const b=e.target.closest('button');if(b)location.hash='f-'+b.dataset.id};
+$('new').onclick=()=>{location.hash='f-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+
+/* ---------- Fahrzeug ---------- */
+function segs(){document.querySelectorAll('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cur?.[s.dataset.k]===b.dataset.v)))}
+function calc(){
+  wheel();
+  for(const m of['e','a']){const v=num($(m+'_ps').value);$(m+'_kw').textContent=v!=null?de(v*.73549875)+' kW':'';$(m+'_at').textContent=cur?.[m+'_at']?'Eingetragen '+when(cur[m+'_at']):''}
+  const g=(k,o,p,u)=>{const e=num($('e_'+k).value),a=num($('a_'+k).value);if(e==null||a==null||!e){$(o).textContent='–';$(p).textContent='';return 0}
+    const d=a-e,s=d>0?'+':'';$(o).textContent=s+de(d,d%1?1:0)+' '+u;$(p).textContent=s+de(d/e*100,1)+' %';return 1};
+  const x=g('ps','gps_','gpsp','PS'),y=g('nm','gnm','gnmp','Nm'); $('gain').hidden=!(x||y);
+}
+function fill(){for(const k of F)$(k).value=cur[k]??'';segs();calc()}
+for(const k of F)$(k).addEventListener('input',()=>{
+  if(!cur)return; cur[k]=k==='kz'?$(k).value.toUpperCase():$(k).value;
+  if(/_(ps|nm)$/.test(k)){const m=k[0];
+    if(num(cur[m+'_ps'])==null&&num(cur[m+'_nm'])==null)delete cur[m+'_at'];
+    else{ if(!cur[m+'_at'])cur[m+'_at']=Date.now();
+      if(!cur[m+'_t']&&!cur[m+'_p']&&fresh()){if(W.t!=null)$(m+'_t').value=cur[m+'_t']=de(W.t,1);if(W.p!=null)$(m+'_p').value=cur[m+'_p']=de(W.p,W.p%1?1:0)}}}
+  calc(); save(cur);
+});
+$('tyre').addEventListener('change',()=>{const t=tyre($('tyre').value);if(t&&cur){cur.tyre=$('tyre').value=`${t.w}/${t.h} R${de(t.z,t.z%1?1:0)}`;save(cur)}});
+document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const k=s.dataset.k;cur[k]=cur[k]===b.dataset.v?'':b.dataset.v;segs();save(cur)});
+function route(){
+  const id=/^#f-([a-z0-9]+)$/.exec(location.hash)?.[1];
+  cur=id?(cars[id]?{...cars[id]}:{id,made:Date.now()}):null;
+  $('list').hidden=!!cur;$('car').hidden=!cur;$('ask').hidden=true;
+  if(cur){fill();say(cars[id]?'Gespeichert':'')}else list();
+  scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+$('back').onclick=()=>{location.hash=''};
+$('del').onclick=()=>{$('ask').hidden=false;$('yes').focus()};
+$('no').onclick=()=>{$('ask').hidden=true};
+$('yes').onclick=()=>{const id=cur.id;delete cars[id];dirty.delete(id);if(col||synced.has(id))gone.add(id);cur=null;keep();push();location.hash=''};
+$('copy').onclick=async()=>{
+  const c=cur,t=tyre(c.tyre),L=[],a=(l,v,u='')=>{if(v)L.push(`${l}: ${v}${u}`)};
+  L.push('Leistungsmessung '+title(c));a('Fahrzeug',c.name);a('Gesamtgewicht',c.kg,' kg');a('Getriebe',c.gear);a('Kraftstoff',c.fuel);a('Haldex',c.haldex);a('Reifen',c.tyre);
+  if(t)a('Raddurchmesser berechnet',de(t.d),' mm');a('Raddurchmesser gemessen',c.dm,' mm');
+  for(const[m,n]of[['e','Eingangsmessung'],['a','Ausgangsmessung']]){const v=[c[m+'_ps']&&c[m+'_ps']+' PS',c[m+'_nm']&&c[m+'_nm']+' Nm',c[m+'_t']&&c[m+'_t']+' °C',c[m+'_p']&&c[m+'_p']+' hPa'].filter(Boolean);if(v.length)L.push(n+': '+v.join(', '))}
+  try{await navigator.clipboard.writeText(L.join('\n'));$('copy').textContent='Kopiert'}catch{$('copy').textContent='Kopieren nicht erlaubt'}
+  setTimeout(()=>{$('copy').textContent='Protokoll kopieren'},2000);
+};
+
+/* ---------- Sicherung ---------- */
+let folder=null; const bsay=t=>{$('dirinfo').textContent=t};
+const idb=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('imp_backup',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>no(o.error);
+  o.onsuccess=()=>{const t=o.result.transaction('k',mode),q=f(t.objectStore('k'));t.oncomplete=()=>{ok(q.result);o.result.close()};t.onerror=()=>no(t.error)}});
+const canDir=!window.claude?.use&&'showDirectoryPicker' in window;
+const dirtext=()=>{if(canDir){$('dir').hidden=false;$('dir').textContent=folder?'Sicherungsort ändern':'Sicherungsort wählen';if(folder)bsay('Sicherungsort: Ordner „'+folder.name+'“')}};
+dirtext(); if(canDir)idb('readonly',o=>o.get('dir')).then(h=>{folder=h||null;dirtext()}).catch(()=>{});
+$('dir').onclick=async()=>{
+  try{folder=await showDirectoryPicker({id:'messprotokoll',mode:'readwrite'})}catch(e){if(e.name!=='AbortError')bsay('Dieser Ordner kann nicht verwendet werden. Bitte einen anderen wählen.');return}
+  dirtext(); try{await idb('readwrite',o=>o.put(folder,'dir'))}catch{bsay('Ordner „'+folder.name+'“ gilt nur, bis die App geschlossen wird.')}
+};
+$('exp').onclick=async()=>{
+  const data=JSON.stringify({app:'insoric-messprotokoll',fahrzeuge:Object.values(cars)},null,1),d=new Date(),base=`messprotokoll-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,filename=base+'.json';
+  if(folder){
+    try{
+      if(await folder.requestPermission({mode:'readwrite'})!=='granted')throw 0;
+      const w=await(await folder.getFileHandle(filename,{create:true})).createWritable();await w.write(data);await w.close();
+      bsay(`Gesichert ${when(Date.now())} im Ordner „${folder.name}“ als ${filename}`);
+    }catch{bsay('Nicht gesichert: Der Ordner „'+folder.name+'“ ist nicht erreichbar oder nicht freigegeben. Bitte den Sicherungsort neu wählen.')}
+    return;
+  }
+  try{
+    if(claudeHost){const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename,data});return}
+    if(!canDir&&matchMedia('(pointer:coarse)').matches){
+      const f=[new File([data],filename,{type:'application/json'}),new File([data],base+'.txt',{type:'text/plain'})].find(f=>navigator.canShare?.({files:[f]}));
+      if(f){await navigator.share({files:[f]});bsay('Sicherung übergeben: '+f.name);return}
+    }
+    const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);
+    bsay('Sicherung liegt im Download-Ordner: '+filename);
+  }catch{bsay('Die Sicherung wurde nicht gespeichert.')}
+};
+$('impb').onclick=()=>$('imp').click();
+$('imp').onchange=async()=>{
+  const f=$('imp').files[0];$('imp').value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());let n=0;if(!Array.isArray(j.fahrzeuge))throw 0;
+    for(const d of j.fahrzeuge){if(!/^[a-z0-9]{1,40}$/.test(d?.id))continue;const c=clean(d.id,d);if(!cars[c.id]||cars[c.id].upd<c.upd){cars[c.id]=c;gone.delete(c.id);dirty.add(c.id);n++}}
+    keep();push();list();$('store').textContent=n+' Fahrzeuge eingelesen.'}
+  catch{$('store').textContent='Diese Datei ist keine Sicherung dieser App.'}
+};
+
+/* ---------- Start ---------- */
+async function cloud(){
+  if(!claudeHost)return; const db=await claude.use('db'); if(!db)return;
+  col=db.collection('fahrzeuge');
+  col.onSnapshot(s=>{
+    const seen=new Set();
+    for(const d of s.docs){if(gone.has(d.id))continue;seen.add(d.id);const r=clean(d.id,d.data());synced.add(d.id);if(!cars[d.id]||cars[d.id].upd<r.upd)cars[d.id]=r;else if(cars[d.id].upd>r.upd)dirty.add(d.id)}
+    if(!s.metadata?.fromCache)for(const id of Object.keys(cars))if(!seen.has(id)){if(synced.has(id)&&!dirty.has(id)&&cur?.id!==id){delete cars[id];synced.delete(id)}else dirty.add(id)}
+    keep(); if(dirty.size||gone.size){clearTimeout(timer);timer=setTimeout(push,700)}
+    if(!cur)list(); else if(cars[cur.id]&&cars[cur.id].upd>(cur.upd||0)&&!$('car').contains(document.activeElement)){cur={...cars[cur.id]};fill();say('Gespeichert')}
+  },()=>{say('Verbindung zum Speicher unterbrochen')});
+}
+const start=d=>{if(d?.hash&&!location.hash)location.hash=d.hash;route()};
+window.claude?.hot?.snapshot?.(()=>({hash:location.hash}));
+route();
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);
+showW(); if(claudeHost){if(!W)showW('In Claude kann die App kein Wetter abrufen. Bitte Temperatur und Luftdruck vom Messgerät eintragen.')}else auto();
+$('wload').hidden=$('wset').hidden=claudeHost;
+const tick=setInterval(()=>{if(!document.hidden&&W?.src!=='hand')loadW()},6e5);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(!claudeHost&&W?.src!=='hand'&&(!W||Date.now()-seen>18e5))auto()});
+cloud().catch(()=>{});
+}
+</script>
+</body></html>
