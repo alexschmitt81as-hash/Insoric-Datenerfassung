@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Messprotokoll"><meta name="theme-color" content="#0b3a9e">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0f14);--ink:light-dark(#13151a,#f1f2f5);--mut:light-dark(#555b66,#a9afbb);--line:light-dark(#c9cdd5,#3a404c);--field:light-dark(#f2f3f5,#1b1f28);--blue:#0b3a9e;--link:light-dark(#0b3a9e,#9dbcff);--red:light-dark(#d02a12,#ff6a50)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -64,6 +66,7 @@ details label{color:#dbe5ff}details input{background:#fff;color:#13151a}
 footer{border-top:1px solid var(--line);margin-top:28px;padding:12px 0 40px}
 </style>
 <main class="wrap" id="list">
+<div id="inst" hidden style="margin-top:20px"><button id="instb" style="width:100%">Als App installieren</button><small id="insti" style="margin-top:6px"></small></div>
 <button class="main" id="new">Neues Fahrzeug</button>
 <h2>Gespeicherte Fahrzeuge</h2>
 <div id="sbox"><label for="q">Suchen</label><input id="q" type="search" placeholder="Kennzeichen oder Fahrzeug" autocomplete="off"></div>
@@ -360,6 +363,17 @@ $('wload').hidden=$('wset').hidden=claudeHost;
 const tick=setInterval(()=>{if(!document.hidden&&W?.src!=='hand')loadW()},6e5);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else if(!claudeHost&&W?.src!=='hand'&&(!W||Date.now()-seen>18e5))auto()});
 cloud().catch(()=>{});
+
+/* ---------- Installation ---------- */
+if(!claudeHost){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.storage?.persist?.().catch(()=>{});
+  const inside=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true; let ask=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!inside){$('inst').hidden=$('instb').hidden=false;$('insti').textContent=''}});
+  addEventListener('appinstalled',()=>{$('inst').hidden=false;$('instb').hidden=true;$('insti').textContent='Installiert. Bitte ab jetzt über das neue Symbol starten.'});
+  $('instb').onclick=async()=>{if(!ask)return;const a=ask;ask=null;a.prompt();const c=await a.userChoice;if(c.outcome!=='accepted')$('inst').hidden=true};
+  if(!inside&&/iPhone|iPad/.test(navigator.userAgent)){$('inst').hidden=false;$('instb').hidden=true;$('insti').textContent='Als App installieren: Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.'}
+}
 }
 </script>
 </body></html>

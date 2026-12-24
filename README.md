@@ -75,11 +75,16 @@ Die App ist **nicht mit dem Messgerät oder der Insoric-Software verbunden**. Di
 
 ## Auf dem Handy installieren
 
-Die App besteht aus einer einzigen Datei (`index.html`) und braucht eine Adresse mit `https://`, z. B. über GitHub Pages.
+Adresse: https://alexschmitt81as-hash.github.io/Insoric-Datenerfassung/
 
-1. Adresse am Handy öffnen.
-2. Im Browsermenü „Zum Startbildschirm“ wählen.
-3. GPS am Handy einschalten, App über das Symbol starten und die Frage nach dem Standort mit „Erlauben“ bestätigen. Ohne diese Freigabe kann die App Temperatur und Luftdruck nicht für den aktuellen Standort ermitteln.
+GPS am Handy vorher einschalten.
+
+- **Android (Chrome):** Adresse öffnen und „Als App installieren“ antippen. Fehlt der Knopf, im Chrome-Menü „App installieren“ wählen.
+- **iPhone (Safari):** Adresse öffnen, Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.
+
+Danach die App über das neue Symbol starten und die Frage nach dem Standort mit „Erlauben“ bestätigen. Ohne diese Freigabe kann die App Temperatur und Luftdruck nicht für den aktuellen Standort ermitteln.
+
+Die App läuft im Vollbild und startet auch ohne Internet. Neue Fassungen lädt sie beim Öffnen von selbst.
 
 Für das Wetter ist eine Internetverbindung nötig.
 
