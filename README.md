@@ -12,9 +12,9 @@ Vor einer Messung braucht die Insoric-Software Werte, die man sonst einzeln zusa
 | Luftdruck | automatisch für den aktuellen Standort, auf die Höhe des Messorts umgerechnet |
 | Raddurchmesser | automatisch aus der Reifengröße berechnet |
 
-Diese Werte liest man in der App ab und trägt sie von Hand in die Insoric-Software ein. Nach der Messung trägt man die Ergebnisse in die App ein und hat damit ein Protokoll je Fahrzeug.
+In der App muss man diese drei Werte nicht eintippen. Für den Raddurchmesser gibt man nur die Reifengröße ein, Temperatur und Luftdruck kommen über den Standort. Die fertigen Werte überträgt man dann in die Insoric-Software. Nach der Messung trägt man PS und Drehmoment in die App ein und hat damit ein Protokoll je Fahrzeug.
 
-Die App ist **nicht mit dem Messgerät verbunden**. Sie überträgt nichts dorthin und liest nichts von dort aus.
+Die App ist **nicht mit dem Messgerät oder der Insoric-Software verbunden**. Die Werte werden dort also nicht von selbst eingetragen.
 
 ## Ablauf einer Messung
 
