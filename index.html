@@ -72,7 +72,7 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding:12px 0 40px}
 <div id="sbox"><label for="q">Suchen</label><input id="q" type="search" placeholder="Kennzeichen oder Fahrzeug" autocomplete="off"></div>
 <ul id="cars"></ul>
 <p class="empty" id="empty"></p>
-<footer><div class="row" style="justify-content:flex-start"><button id="exp">Sicherung speichern</button><button id="impb">Sicherung einlesen</button><button id="dir" hidden>Sicherungsort wählen</button></div>
+<footer><button id="firmb" style="width:100%;margin:6px 0 12px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px"><span><span id="firmt" style="display:block"></span><small id="firms" style="font-weight:400"></small></span><span aria-hidden="true">›</span></button><div class="row" style="justify-content:flex-start"><button id="exp">Sicherung speichern</button><button id="impb">Sicherung einlesen</button><button id="dir" hidden>Sicherungsort wählen</button></div>
 <small id="dirinfo" role="status" style="margin-top:10px"></small>
 <input type="file" id="imp" accept=".json,.txt,application/json,text/plain" hidden>
 <small id="store" style="margin-top:10px"></small></footer>
@@ -97,7 +97,6 @@ fieldset{border:0;margin:0;padding:0}
 .m h3{margin:0;font-size:17px}
 .m input{font-size:26px;min-height:56px}
 .m .w input{font-size:17px;min-height:48px}
-textarea{width:100%;font:inherit;color:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field);resize:vertical}
 .gain{background:var(--blue);color:#fff;margin:22px 0 14px;padding:16px;border-radius:6px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .gain b{display:block;font-size:34px;line-height:1.1}
 @media(min-width:600px){.form{grid-template-columns:1fr 1fr}.form .full{grid-column:1/-1}}
@@ -135,12 +134,29 @@ textarea{width:100%;font:inherit;color:inherit;padding:10px 12px;border:1px soli
 <h2>Protokoll als PDF</h2>
 <div id="pdfrow" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><button class="main" id="pdfsave">PDF speichern</button><button class="main" id="pdfshare" hidden>PDF teilen</button></div>
 <small id="pdfinfo" role="status" style="margin-top:8px"></small>
-<details id="headbox"><summary style="color:var(--link)">Briefkopf bearbeiten</summary>
-<label for="head" style="color:var(--mut)">Erste Zeile: Firmenname. Darunter Adresse, Telefon, E-Mail (bis zu 6 Zeilen).</label>
-<textarea id="head" rows="5" placeholder="Firmenname&#10;Straße Hausnummer&#10;PLZ Ort&#10;Telefon"></textarea>
-<small>Gilt für alle Fahrzeuge und bleibt auf diesem Gerät.</small></details>
+<button class="plain" id="tofirm"></button>
 <div class="row" style="margin-top:24px"><button id="copy">Als Text kopieren</button><button id="del">Fahrzeug löschen</button></div>
 <div id="ask" hidden style="margin-top:14px"><p>Dieses Fahrzeug mit allen Messwerten endgültig löschen?</p><button id="yes" class="main">Ja, löschen</button> <button id="no">Abbrechen</button></div>
+</main>
+
+<main class="wrap" id="firm" hidden style="padding-bottom:48px">
+<div class="row top" style="margin-top:8px"><button class="plain" id="fback">‹ Zurück</button><small id="fsaved" role="status"></small></div>
+<h2 style="margin-top:8px">Firmenprofil</h2>
+<p style="margin:0">Diese Angaben stehen als Briefkopf auf jedem PDF. Leere Felder werden weggelassen.</p>
+<div class="form">
+<div class="full"><label for="p_firma">Firmenname</label><input id="p_firma" maxlength="80" autocomplete="organization"></div>
+<div class="full"><label for="p_inh">Inhaber oder Ansprechpartner</label><input id="p_inh" maxlength="80" autocomplete="name"></div>
+<div><label for="p_str">Straße und Hausnummer</label><input id="p_str" maxlength="80" autocomplete="street-address"></div>
+<div><label for="p_ort">PLZ und Ort</label><input id="p_ort" maxlength="80" autocomplete="off"></div>
+<div><label for="p_tel">Telefon</label><input id="p_tel" type="tel" maxlength="60" autocomplete="tel"></div>
+<div><label for="p_mail">E-Mail</label><input id="p_mail" type="email" maxlength="80" autocomplete="email" autocapitalize="none"></div>
+<div class="full"><label for="p_web">Internetseite</label><input id="p_web" inputmode="url" maxlength="80" autocomplete="url" autocapitalize="none"></div>
+<div class="full"><span class="lab">Logo (freiwillig)</span>
+<div id="lbox" hidden style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px"><img id="limg" alt="Dein Logo" style="display:block;max-width:100%;max-height:110px;margin:auto"></div>
+<div class="row" style="justify-content:flex-start"><button id="lpick">Logo auswählen</button><button id="ldel" hidden>Logo entfernen</button></div>
+<input type="file" id="lfile" accept="image/*" hidden><small id="linfo" role="status" style="margin-top:6px"></small></div>
+</div>
+<small style="margin-top:20px">Das Profil bleibt auf diesem Gerät. Jede Firma, die die App nutzt, legt auf ihrem Gerät ihr eigenes an.</small>
 </main>
 
 <script>
@@ -292,7 +308,7 @@ document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.clos
 function route(){
   const id=/^#f-([a-z0-9]+)$/.exec(location.hash)?.[1];
   cur=id?(cars[id]?{...cars[id]}:{id,made:Date.now()}):null;
-  $('list').hidden=!!cur;$('car').hidden=!cur;$('ask').hidden=true;
+  const fv=location.hash==='#firma';$('firm').hidden=!fv;$('list').hidden=!!cur||fv;$('car').hidden=!cur;$('ask').hidden=true;
   if(cur){fill();say(cars[id]?'Gespeichert':'');pdflib().catch(()=>{})}else list();
   scrollTo(0,0);
 }
@@ -311,20 +327,46 @@ $('copy').onclick=async()=>{
 };
 
 /* ---------- PDF ---------- */
-let head=ls.get('imp_head',''); $('head').value=head;
-$('head').oninput=()=>{head=$('head').value.slice(0,600);ls.set('imp_head',head)};
+const PF=['firma','inh','str','ort','tel','mail','web'];
+const cleanP=o=>{const p={};for(const k of PF)if(typeof o?.[k]==='string'&&o[k].trim())p[k]=o[k].slice(0,80);if(typeof o?.logo==='string'&&o.logo.length<4e5&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.logo))p.logo=o.logo;return p};
+/* Freitext-Briefkopf der vorigen Fassung in Felder übernehmen */
+const fromText=t=>{const p={};String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach((x,i)=>{
+  const k=!i?'firma':/@/.test(x)?'mail':/^(https?:|www\.)|^\S+\.(de|com|net|eu|at|ch|info)$/i.test(x)?'web':/^(D-)?\d{4,5}\s+\D/.test(x)?'ort':/^(tel|fon|mobil|handy)|^[+\d][\d\s\/()-]{5,}$/i.test(x)?'tel':!p.str&&/\d/.test(x)?'str':'inh';
+  p[k]=p[k]?p[k]+', '+x:k==='tel'?x.replace(/^(telefon|tel\.?|fon)[:\s]*/i,''):x});return p};
+let firm=cleanP(ls.get('imp_firma',null)??fromText(ls.get('imp_head','')));
+const hasFirm=()=>PF.some(k=>firm[k]?.trim())||!!firm.logo;
+const firmText=()=>{const h=hasFirm();$('firmt').textContent='Firmenprofil';$('firms').textContent=h?(firm.firma||'Ohne Firmenname')+' · bearbeiten':'Noch leer. Hier Briefkopf und Logo für das PDF anlegen.';$('tofirm').textContent=h?'Firmenprofil bearbeiten':'Firmenprofil anlegen'};
+const showLogo=()=>{$('lbox').hidden=$('ldel').hidden=!firm.logo;if(firm.logo)$('limg').src=firm.logo;else $('limg').removeAttribute('src');$('lpick').textContent=firm.logo?'Anderes Logo auswählen':'Logo auswählen'};
+const fillFirm=()=>{for(const k of PF)$('p_'+k).value=firm[k]??'';showLogo();firmText()}; fillFirm();
+const saveFirm=()=>{const good=ls.set('imp_firma',firm);$('fsaved').textContent=good?'Gespeichert':'Speichern nicht möglich';firmText();return good};
+for(const k of PF)$('p_'+k).oninput=()=>{firm[k]=$('p_'+k).value;saveFirm()};
+let back='';
+$('firmb').onclick=$('tofirm').onclick=()=>{back=location.hash;$('fsaved').textContent='';$('linfo').textContent='';location.hash='firma'};
+$('fback').onclick=()=>{location.hash=back};
+$('lpick').onclick=()=>$('lfile').click();
+$('ldel').onclick=()=>{delete firm.logo;showLogo();saveFirm();$('linfo').textContent=''};
+$('lfile').onchange=async()=>{
+  const f=$('lfile').files[0];$('lfile').value='';if(!f)return; const u=URL.createObjectURL(f),old=firm.logo;
+  try{
+    const im=new Image();im.src=u;await im.decode();
+    const w0=im.naturalWidth||600,h0=im.naturalHeight||300;let q=Math.min(1,900/w0,450/h0),d;
+    do{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*q));c.height=Math.max(1,Math.round(h0*q));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);d=c.toDataURL('image/jpeg',.92);q*=.7}while(d.length>3.5e5);
+    firm.logo=d;if(!saveFirm()){if(old)firm.logo=old;else delete firm.logo;throw 0}showLogo();$('linfo').textContent='';
+  }catch{$('linfo').textContent='Dieses Bild kann nicht verwendet werden. Bitte ein PNG oder JPG wählen.'}
+  finally{URL.revokeObjectURL(u)}
+};
 const script=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
-let lib; const pdflib=()=>lib??=Promise.all([script('jspdf.umd.min.js'),script('pdf.js')]).catch(()=>{lib=null;throw 0});
+let lib; const pdflib=()=>lib??=Promise.all([script('jspdf.umd.min.js'),script('pdf.js?v=3')]).catch(()=>{lib=null;throw 0});
 const FILE=['kz','name','kg','gear','fuel','haldex','tyre','e_ps','e_nm','a_ps','a_nm'];
 const LAB={kz:'Kennzeichen',name:'Fahrzeug',kg:'Gesamtgewicht',gear:'Getriebe',fuel:'Kraftstoff',haldex:'Haldex',tyre:'Reifengröße',e_ps:'Leistung Eingang',e_nm:'Drehmoment Eingang',a_ps:'Leistung Ausgang',a_nm:'Drehmoment Ausgang'};
-const lack=()=>{const m=FILE.filter(k=>!String(cur?.[k]??'').trim()).map(k=>LAB[k]);$('pdfinfo').textContent=(m.length?'Noch nicht ausgefüllt: '+m.join(', ')+'.':'Alles ausgefüllt.')+(head.trim()?'':' Tipp: Unten kannst du deinen Briefkopf eintragen.')};
+const lack=()=>{const m=FILE.filter(k=>!String(cur?.[k]??'').trim()).map(k=>LAB[k]);$('pdfinfo').textContent=(m.length?'Noch nicht ausgefüllt: '+m.join(', ')+'.':'Alles ausgefüllt.')+(hasFirm()?'':' Für den Briefkopf fehlt noch das Firmenprofil.')};
 const canShare=()=>{try{return !!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{return false}};
 const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(!claudeHost&&canShare()){$('pdfshare').hidden=false;if(ios){$('pdfsave').hidden=true;$('pdfshare').textContent='PDF speichern oder teilen'}}
 async function makePDF(){
   await pdflib(); const d=new Date(cur.a_at||cur.e_at||cur.made),p=x=>String(x).padStart(2,'0');
   const n=((cur.kz||cur.name||'Fahrzeug').trim().replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'')||'Fahrzeug').slice(0,40);
-  return new File([messprotokollPDF({...cur},head,tyre(cur.tyre))],`Leistungsmessung_${n}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.pdf`,{type:'application/pdf'});
+  return new File([messprotokollPDF({...cur},{...firm},tyre(cur.tyre))],`Leistungsmessung_${n}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.pdf`,{type:'application/pdf'});
 }
 const pdf=share=>async()=>{
   if(!cur)return; $('pdfinfo').textContent='PDF wird erstellt …';
@@ -350,7 +392,7 @@ $('dir').onclick=async()=>{
   dirtext(); try{await idb('readwrite',o=>o.put(folder,'dir'))}catch{bsay('Ordner „'+folder.name+'“ gilt nur, bis die App geschlossen wird.')}
 };
 $('exp').onclick=async()=>{
-  const data=JSON.stringify({app:'insoric-messprotokoll',briefkopf:head,fahrzeuge:Object.values(cars)},null,1),d=new Date(),base=`messprotokoll-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,filename=base+'.json';
+  const data=JSON.stringify({app:'insoric-messprotokoll',firmenprofil:firm,fahrzeuge:Object.values(cars)},null,1),d=new Date(),base=`messprotokoll-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,filename=base+'.json';
   if(folder){
     try{
       if(await folder.requestPermission({mode:'readwrite'})!=='granted')throw 0;
@@ -374,7 +416,7 @@ $('imp').onchange=async()=>{
   const f=$('imp').files[0];$('imp').value='';if(!f)return;
   try{const j=JSON.parse(await f.text());let n=0;if(!Array.isArray(j.fahrzeuge))throw 0;
     for(const d of j.fahrzeuge){if(!/^[a-z0-9]{1,40}$/.test(d?.id))continue;const c=clean(d.id,d);if(!cars[c.id]||cars[c.id].upd<c.upd){cars[c.id]=c;gone.delete(c.id);dirty.add(c.id);n++}}
-    if(!head.trim()&&typeof j.briefkopf==='string'){head=j.briefkopf.slice(0,600);$('head').value=head;ls.set('imp_head',head)}
+    if(!hasFirm()&&(j.firmenprofil||typeof j.briefkopf==='string')){firm=cleanP(j.firmenprofil??fromText(j.briefkopf));fillFirm();ls.set('imp_firma',firm)}
     keep();push();list();$('store').textContent=n+' Fahrzeuge eingelesen.'}
   catch{$('store').textContent='Diese Datei ist keine Sicherung dieser App.'}
 };

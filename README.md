@@ -65,17 +65,23 @@ Die App ist **nicht mit dem Messgerät oder der Insoric-Software verbunden**. Di
 - Löschen mit Rückfrage.
 - „Als Text kopieren“ legt alle Daten eines Fahrzeugs als Text in die Zwischenablage, z. B. für eine Nachricht.
 
+### Firmenprofil
+
+- Jede Firma legt in ihrer App ein eigenes Profil an: Firmenname, Inhaber, Adresse, Telefon, E-Mail, Internetseite und Logo.
+- Zu finden auf der Startseite unter „Firmenprofil“.
+- Das Profil bleibt auf dem Gerät und ist in der Sicherungsdatei enthalten.
+
 ### Protokoll als PDF
 
 - Erstellt aus dem ausgefüllten Formular ein A4-Protokoll: Fahrzeugdaten, Messergebnisse mit Zuwachs, Balkenvergleich und Messbedingungen.
-- Eigener Briefkopf mit Firmenname, Adresse und Telefon. Er wird einmal eingetragen und bleibt auf dem Gerät.
+- Der Briefkopf kommt aus dem Firmenprofil.
 - PDF speichern oder direkt teilen, z. B. per E-Mail oder WhatsApp.
 - Die App zeigt an, welche Felder noch leer sind. Leere Angaben lässt das PDF weg.
 - Das PDF entsteht auf dem Handy, auch ohne Internet. Es wird nirgends hochgeladen.
 
 ### Sicherung
 
-- „Sicherung speichern“ schreibt alle Fahrzeuge und den Briefkopf in eine Datei mit Datum im Namen.
+- „Sicherung speichern“ schreibt alle Fahrzeuge und das Firmenprofil in eine Datei mit Datum im Namen.
 - „Sicherung einlesen“ holt sie zurück, auch auf ein anderes Handy.
 - Chrome auf Android (ab Version 132) sowie Chrome und Edge am PC: Ein fester Sicherungsordner ist wählbar.
 - iPhone: Der Ort wird bei jeder Sicherung über das Teilen-Menü gewählt.

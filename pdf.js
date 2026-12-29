@@ -20,13 +20,22 @@ function messprotokollPDF(c, kopf, reifen) {
   const zeit = ms => tag(ms) + ', ' + new Date(ms).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr';
 
   /* Briefkopf */
-  const zeilen = String(kopf || '').split('\n').map(z => z.trim()).filter(Boolean).slice(0, 6);
-  let y = 20;
-  if (zeilen.length) {
-    t(zeilen[0], L, y, {g: 15, fett: true, max: 95});
-    zeilen.slice(1).forEach((z, i) => t(z, R, 15.5 + i * 4.4, {g: 9, farbe: grau, align: 'right', max: 75}));
-    y = Math.max(26, 15.5 + (zeilen.length - 1) * 4.4);
-  } else y = 12;
+  kopf = kopf || {};
+  const w = k => String(kopf[k] || '').trim(), firma = w('firma');
+  const rechts = [w('inh'), w('str'), w('ort'), w('tel') && 'Tel. ' + w('tel').replace(/^(telefon|tel\.?)[:\s]*/i, ''), w('mail'), w('web')].filter(Boolean);
+  let y = 12;
+  if (firma || rechts.length || kopf.logo) {
+    let ry = 14, unten = 0;
+    if (kopf.logo) {
+      try {
+        const m = doc.getImageProperties(kopf.logo), q = Math.min(75 / m.width, 24 / m.height);
+        doc.addImage(kopf.logo, 'JPEG', L, 9, m.width * q, m.height * q); unten = 9 + m.height * q;
+        if (firma) { t(firma, R, ry, {g: 12, fett: true, align: 'right', max: 92}); ry += 5; }
+      } catch { t(firma, L, 20, {g: 15, fett: true, max: 95}); unten = 20; }
+    } else if (firma) { t(firma, L, 20, {g: 15, fett: true, max: 95}); unten = 20; }
+    rechts.forEach(z => { t(z, R, ry, {g: 9, farbe: grau, align: 'right', max: 75}); ry += 4.3; });
+    y = Math.max(26, unten + 5, ry + .8);
+  }
 
   /* Titelband mit Kennzeichen */
   feld(0, y, 210, 30, blau);
