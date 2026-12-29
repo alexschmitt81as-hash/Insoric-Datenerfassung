@@ -97,6 +97,7 @@ fieldset{border:0;margin:0;padding:0}
 .m h3{margin:0;font-size:17px}
 .m input{font-size:26px;min-height:56px}
 .m .w input{font-size:17px;min-height:48px}
+textarea{width:100%;font:inherit;color:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--field);resize:vertical}
 .gain{background:var(--blue);color:#fff;margin:22px 0 14px;padding:16px;border-radius:6px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .gain b{display:block;font-size:34px;line-height:1.1}
 @media(min-width:600px){.form{grid-template-columns:1fr 1fr}.form .full{grid-column:1/-1}}
@@ -131,7 +132,14 @@ fieldset{border:0;margin:0;padding:0}
 <small id="e_at"></small><small id="a_at"></small>
 </div>
 <div class="gain" id="gain" hidden><div>Leistung<b class="num" id="gps_"></b><span id="gpsp"></span></div><div>Drehmoment<b class="num" id="gnm"></b><span id="gnmp"></span></div></div>
-<div class="row" style="margin-top:20px"><button class="main" id="copy">Protokoll kopieren</button><button id="del">Fahrzeug löschen</button></div>
+<h2>Protokoll als PDF</h2>
+<div id="pdfrow" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><button class="main" id="pdfsave">PDF speichern</button><button class="main" id="pdfshare" hidden>PDF teilen</button></div>
+<small id="pdfinfo" role="status" style="margin-top:8px"></small>
+<details id="headbox"><summary style="color:var(--link)">Briefkopf bearbeiten</summary>
+<label for="head" style="color:var(--mut)">Erste Zeile: Firmenname. Darunter Adresse, Telefon, E-Mail (bis zu 6 Zeilen).</label>
+<textarea id="head" rows="5" placeholder="Firmenname&#10;Straße Hausnummer&#10;PLZ Ort&#10;Telefon"></textarea>
+<small>Gilt für alle Fahrzeuge und bleibt auf diesem Gerät.</small></details>
+<div class="row" style="margin-top:24px"><button id="copy">Als Text kopieren</button><button id="del">Fahrzeug löschen</button></div>
 <div id="ask" hidden style="margin-top:14px"><p>Dieses Fahrzeug mit allen Messwerten endgültig löschen?</p><button id="yes" class="main">Ja, löschen</button> <button id="no">Abbrechen</button></div>
 </main>
 
@@ -268,7 +276,7 @@ function calc(){
   for(const m of['e','a']){const v=num($(m+'_ps').value);$(m+'_kw').textContent=v!=null?de(v*.73549875)+' kW':'';$(m+'_at').textContent=cur?.[m+'_at']?'Eingetragen '+when(cur[m+'_at']):''}
   const g=(k,o,p,u)=>{const e=num($('e_'+k).value),a=num($('a_'+k).value);if(e==null||a==null||!e){$(o).textContent='–';$(p).textContent='';return 0}
     const d=a-e,s=d>0?'+':'';$(o).textContent=s+de(d,d%1?1:0)+' '+u;$(p).textContent=s+de(d/e*100,1)+' %';return 1};
-  const x=g('ps','gps_','gpsp','PS'),y=g('nm','gnm','gnmp','Nm'); $('gain').hidden=!(x||y);
+  const x=g('ps','gps_','gpsp','PS'),y=g('nm','gnm','gnmp','Nm'); $('gain').hidden=!(x||y); lack();
 }
 function fill(){for(const k of F)$(k).value=cur[k]??'';segs();calc()}
 for(const k of F)$(k).addEventListener('input',()=>{
@@ -280,12 +288,12 @@ for(const k of F)$(k).addEventListener('input',()=>{
   calc(); save(cur);
 });
 $('tyre').addEventListener('change',()=>{const t=tyre($('tyre').value);if(t&&cur){cur.tyre=$('tyre').value=`${t.w}/${t.h} R${de(t.z,t.z%1?1:0)}`;save(cur)}});
-document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const k=s.dataset.k;cur[k]=cur[k]===b.dataset.v?'':b.dataset.v;segs();save(cur)});
+document.querySelectorAll('.seg').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const k=s.dataset.k;cur[k]=cur[k]===b.dataset.v?'':b.dataset.v;segs();lack();save(cur)});
 function route(){
   const id=/^#f-([a-z0-9]+)$/.exec(location.hash)?.[1];
   cur=id?(cars[id]?{...cars[id]}:{id,made:Date.now()}):null;
   $('list').hidden=!!cur;$('car').hidden=!cur;$('ask').hidden=true;
-  if(cur){fill();say(cars[id]?'Gespeichert':'')}else list();
+  if(cur){fill();say(cars[id]?'Gespeichert':'');pdflib().catch(()=>{})}else list();
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -299,8 +307,36 @@ $('copy').onclick=async()=>{
   if(t)a('Raddurchmesser berechnet',de(t.d),' mm');a('Raddurchmesser gemessen',c.dm,' mm');
   for(const[m,n]of[['e','Eingangsmessung'],['a','Ausgangsmessung']]){const v=[c[m+'_ps']&&c[m+'_ps']+' PS',c[m+'_nm']&&c[m+'_nm']+' Nm',c[m+'_t']&&c[m+'_t']+' °C',c[m+'_p']&&c[m+'_p']+' hPa'].filter(Boolean);if(v.length)L.push(n+': '+v.join(', '))}
   try{await navigator.clipboard.writeText(L.join('\n'));$('copy').textContent='Kopiert'}catch{$('copy').textContent='Kopieren nicht erlaubt'}
-  setTimeout(()=>{$('copy').textContent='Protokoll kopieren'},2000);
+  setTimeout(()=>{$('copy').textContent='Als Text kopieren'},2000);
 };
+
+/* ---------- PDF ---------- */
+let head=ls.get('imp_head',''); $('head').value=head;
+$('head').oninput=()=>{head=$('head').value.slice(0,600);ls.set('imp_head',head)};
+const script=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
+let lib; const pdflib=()=>lib??=Promise.all([script('jspdf.umd.min.js'),script('pdf.js')]).catch(()=>{lib=null;throw 0});
+const FILE=['kz','name','kg','gear','fuel','haldex','tyre','e_ps','e_nm','a_ps','a_nm'];
+const LAB={kz:'Kennzeichen',name:'Fahrzeug',kg:'Gesamtgewicht',gear:'Getriebe',fuel:'Kraftstoff',haldex:'Haldex',tyre:'Reifengröße',e_ps:'Leistung Eingang',e_nm:'Drehmoment Eingang',a_ps:'Leistung Ausgang',a_nm:'Drehmoment Ausgang'};
+const lack=()=>{const m=FILE.filter(k=>!String(cur?.[k]??'').trim()).map(k=>LAB[k]);$('pdfinfo').textContent=(m.length?'Noch nicht ausgefüllt: '+m.join(', ')+'.':'Alles ausgefüllt.')+(head.trim()?'':' Tipp: Unten kannst du deinen Briefkopf eintragen.')};
+const canShare=()=>{try{return !!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{return false}};
+const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!claudeHost&&canShare()){$('pdfshare').hidden=false;if(ios){$('pdfsave').hidden=true;$('pdfshare').textContent='PDF speichern oder teilen'}}
+async function makePDF(){
+  await pdflib(); const d=new Date(cur.a_at||cur.e_at||cur.made),p=x=>String(x).padStart(2,'0');
+  const n=((cur.kz||cur.name||'Fahrzeug').trim().replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'')||'Fahrzeug').slice(0,40);
+  return new File([messprotokollPDF({...cur},head,tyre(cur.tyre))],`Leistungsmessung_${n}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.pdf`,{type:'application/pdf'});
+}
+const pdf=share=>async()=>{
+  if(!cur)return; $('pdfinfo').textContent='PDF wird erstellt …';
+  try{
+    const f=await makePDF();
+    if(share){await navigator.share({files:[f],title:f.name});lack();return}
+    if(claudeHost){const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:f.name,data:f})}
+    else{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+    $('pdfinfo').textContent='PDF liegt im Download-Ordner: '+f.name;
+  }catch(e){if(e?.name==='AbortError')lack();else $('pdfinfo').textContent=e?.name==='NotAllowedError'?'Bitte noch einmal antippen.':'Das PDF konnte nicht erstellt werden. Bitte die App neu öffnen und noch einmal versuchen.'}
+};
+$('pdfsave').onclick=pdf(false);$('pdfshare').onclick=pdf(true);
 
 /* ---------- Sicherung ---------- */
 let folder=null; const bsay=t=>{$('dirinfo').textContent=t};
@@ -314,7 +350,7 @@ $('dir').onclick=async()=>{
   dirtext(); try{await idb('readwrite',o=>o.put(folder,'dir'))}catch{bsay('Ordner „'+folder.name+'“ gilt nur, bis die App geschlossen wird.')}
 };
 $('exp').onclick=async()=>{
-  const data=JSON.stringify({app:'insoric-messprotokoll',fahrzeuge:Object.values(cars)},null,1),d=new Date(),base=`messprotokoll-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,filename=base+'.json';
+  const data=JSON.stringify({app:'insoric-messprotokoll',briefkopf:head,fahrzeuge:Object.values(cars)},null,1),d=new Date(),base=`messprotokoll-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,filename=base+'.json';
   if(folder){
     try{
       if(await folder.requestPermission({mode:'readwrite'})!=='granted')throw 0;
@@ -338,6 +374,7 @@ $('imp').onchange=async()=>{
   const f=$('imp').files[0];$('imp').value='';if(!f)return;
   try{const j=JSON.parse(await f.text());let n=0;if(!Array.isArray(j.fahrzeuge))throw 0;
     for(const d of j.fahrzeuge){if(!/^[a-z0-9]{1,40}$/.test(d?.id))continue;const c=clean(d.id,d);if(!cars[c.id]||cars[c.id].upd<c.upd){cars[c.id]=c;gone.delete(c.id);dirty.add(c.id);n++}}
+    if(!head.trim()&&typeof j.briefkopf==='string'){head=j.briefkopf.slice(0,600);$('head').value=head;ls.set('imp_head',head)}
     keep();push();list();$('store').textContent=n+' Fahrzeuge eingelesen.'}
   catch{$('store').textContent='Diese Datei ist keine Sicherung dieser App.'}
 };

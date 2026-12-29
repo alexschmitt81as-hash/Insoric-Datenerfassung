@@ -63,11 +63,19 @@ Die App ist **nicht mit dem Messgerät oder der Insoric-Software verbunden**. Di
 - Jedes Fahrzeug wird schon beim Eintragen automatisch gespeichert.
 - Suche nach Kennzeichen oder Fahrzeug.
 - Löschen mit Rückfrage.
-- „Protokoll kopieren“ legt alle Daten eines Fahrzeugs als Text in die Zwischenablage, z. B. für eine Nachricht.
+- „Als Text kopieren“ legt alle Daten eines Fahrzeugs als Text in die Zwischenablage, z. B. für eine Nachricht.
+
+### Protokoll als PDF
+
+- Erstellt aus dem ausgefüllten Formular ein A4-Protokoll: Fahrzeugdaten, Messergebnisse mit Zuwachs, Balkenvergleich und Messbedingungen.
+- Eigener Briefkopf mit Firmenname, Adresse und Telefon. Er wird einmal eingetragen und bleibt auf dem Gerät.
+- PDF speichern oder direkt teilen, z. B. per E-Mail oder WhatsApp.
+- Die App zeigt an, welche Felder noch leer sind. Leere Angaben lässt das PDF weg.
+- Das PDF entsteht auf dem Handy, auch ohne Internet. Es wird nirgends hochgeladen.
 
 ### Sicherung
 
-- „Sicherung speichern“ schreibt alle Fahrzeuge in eine Datei mit Datum im Namen.
+- „Sicherung speichern“ schreibt alle Fahrzeuge und den Briefkopf in eine Datei mit Datum im Namen.
 - „Sicherung einlesen“ holt sie zurück, auch auf ein anderes Handy.
 - Chrome auf Android (ab Version 132) sowie Chrome und Edge am PC: Ein fester Sicherungsordner ist wählbar.
 - iPhone: Der Ort wird bei jeder Sicherung über das Teilen-Menü gewählt.
@@ -105,6 +113,10 @@ Werden die Browserdaten gelöscht, sind auch die Fahrzeuge weg. Deshalb regelmä
 
 - Wetter: Deutscher Wetterdienst, abgerufen über [Bright Sky](https://brightsky.dev/)
 - Geländehöhe: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen, [Quellenangaben](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); produced using Copernicus data and information funded by the European Union – EU-DEM layers
+
+## Verwendete Bibliothek
+
+- PDF-Erstellung: [jsPDF](https://github.com/parallax/jsPDF) (MIT-Lizenz, siehe `jspdf-LICENSE.txt`)
 
 ---
 

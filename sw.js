@@ -1,6 +1,6 @@
 /* Startet die App auch ohne Internet. Neue Fassungen von GitHub haben immer Vorrang. */
-const NAME = 'messprotokoll-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const NAME = 'messprotokoll-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'jspdf.umd.min.js', 'pdf.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('messprotokoll-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
